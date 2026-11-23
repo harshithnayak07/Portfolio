@@ -87,6 +87,10 @@ if (portrait) {
       ".project-actions a, .built-actions a"
     );
 
+    const cover = card.querySelector(
+      ".project-image, .built-image"
+    );
+
     if (!link) return;
 
     const href = link.getAttribute("href") || "";
@@ -142,6 +146,211 @@ if (portrait) {
 
 
 /*
+  About text — character split motion.
+  Mirrors the Framer Text Motion "split" preset:
+  character stagger, upward travel, and blur settling.
+*/
+
+(function initAboutTextMotion() {
+
+  const text = document.querySelector(".about-text-motion");
+
+  if (!text) return;
+
+  const originalText = text.textContent.trim().replace(/\s+/g, " ");
+
+  text.setAttribute("aria-label", originalText);
+  text.setAttribute("aria-live", "off");
+
+  let charIndex = 0;
+
+  text.replaceChildren();
+
+  originalText.split(" ").forEach(function (word, wordIndex, words) {
+
+    const wordWrapper = document.createElement("span");
+    wordWrapper.className = "about-motion-word";
+    wordWrapper.setAttribute("aria-hidden", "true");
+
+    Array.from(word).forEach(function (character) {
+
+      const characterSpan = document.createElement("span");
+      characterSpan.className = "about-motion-char";
+      characterSpan.style.setProperty("--char-index", charIndex);
+      characterSpan.textContent = character;
+      wordWrapper.appendChild(characterSpan);
+      charIndex += 1;
+
+    });
+
+    text.appendChild(wordWrapper);
+
+    if (wordIndex < words.length - 1) {
+      text.appendChild(document.createTextNode(" "));
+    }
+
+  });
+
+  if (prefersReducedMotion.matches || !("IntersectionObserver" in window)) {
+    text.classList.add("is-visible");
+    return;
+  }
+
+  const observer = new IntersectionObserver(
+    function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          text.classList.add("is-visible");
+          observer.unobserve(text);
+        }
+      });
+    },
+    {
+      root: null,
+      threshold: 0.35,
+      rootMargin: "0px 0px -8% 0px",
+    }
+  );
+
+  observer.observe(text);
+
+})();
+
+
+/*
+  Counter FX.
+  Independent odometer digit wheels count once when the hero stats appear.
+*/
+
+(function initHeroCounters() {
+
+  const counters = document.querySelectorAll(
+    ".hero-counter, .hero-counter-inline"
+  );
+
+  if (!counters.length) return;
+
+  const reducedMotion = prefersReducedMotion.matches;
+
+  const buildCounter = function (counter) {
+
+    const toValue = parseInt(counter.dataset.counterTo || "0", 10);
+    const fromValue = parseInt(counter.dataset.counterFrom || "0", 10);
+    const suffix = counter.dataset.counterSuffix || "";
+    const isInline = counter.classList.contains("hero-counter-inline");
+    const wheelClass = isInline
+      ? "hero-counter-wheel-inline"
+      : "hero-counter-wheel";
+
+    const wheel = document.createElement("span");
+    wheel.className = wheelClass;
+
+    const track = document.createElement("span");
+    track.className = "hero-counter-track";
+
+    const countingUp = toValue >= fromValue;
+    let digits = [];
+
+    if (countingUp) {
+      if (toValue >= fromValue) {
+        for (let digit = fromValue; digit <= toValue; digit += 1) {
+          digits.push(digit);
+        }
+      }
+    } else {
+      if (toValue <= fromValue) {
+        for (let digit = fromValue; digit >= toValue; digit -= 1) {
+          digits.push(digit);
+        }
+      }
+    }
+
+    digits.forEach(function (digit) {
+      const digitNode = document.createElement("span");
+      digitNode.className = "hero-counter-digit";
+      digitNode.textContent = String(digit);
+      track.appendChild(digitNode);
+    });
+
+    wheel.appendChild(track);
+    counter.replaceChildren(wheel);
+
+    if (suffix) {
+      const suffixNode = document.createElement("span");
+      suffixNode.className = "hero-counter-suffix";
+      suffixNode.textContent = suffix;
+      counter.appendChild(suffixNode);
+    }
+
+    counter.setAttribute(
+      "aria-label",
+      String(toValue) + suffix
+    );
+
+    const play = function () {
+      if (reducedMotion) return;
+
+      const digitHeight = wheel.getBoundingClientRect().height;
+      const finalOffset = -(digits.length - 1) * digitHeight;
+
+      wheel.classList.add("is-counting");
+      requestAnimationFrame(function () {
+        track.style.transform = "translateY(" + finalOffset + "px)";
+      });
+    };
+
+    return play;
+
+  };
+
+  const players = Array.from(counters).map(buildCounter);
+
+  if (reducedMotion || !("IntersectionObserver" in window)) {
+    counters.forEach(function (counter) {
+      const toValue = parseInt(counter.dataset.counterTo || "0", 10);
+      const wheel = counter.querySelector(
+        ".hero-counter-wheel, .hero-counter-wheel-inline"
+      );
+
+      if (!wheel) return;
+
+      const track = wheel.querySelector(".hero-counter-track");
+      const digits = track ? track.querySelectorAll(".hero-counter-digit") : [];
+      const finalDigit = digits.length ? digits[digits.length - 1] : null;
+
+      if (finalDigit) {
+        track.replaceChildren(finalDigit);
+        counter.setAttribute("aria-label", String(toValue));
+      }
+    });
+    return;
+  }
+
+  const stats = document.querySelector(".hero-stats");
+
+  if (!stats) return;
+
+  const observer = new IntersectionObserver(
+    function (entries) {
+      if (!entries[0].isIntersecting) return;
+
+      players.forEach(function (play) {
+        play();
+      });
+
+      observer.disconnect();
+    },
+    {
+      threshold: 0.35,
+    }
+  );
+
+  observer.observe(stats);
+
+})();
+
+
+/*
   Preloader exit. The top scroll progress line
   was removed, along with its polling loop.
 */
@@ -151,20 +360,44 @@ if (portrait) {
   document.body.classList.add("lux-loading");
 
   const preloader = document.getElementById("luxPreloader");
+  let exited = false;
 
-  const hidePreloader = function () {
+  if (prefersReducedMotion.matches) {
     document.body.classList.remove("lux-loading");
     if (preloader) preloader.classList.add("is-done");
+    return;
+  }
+
+  const exitPreloader = function () {
+    if (exited) return;
+    exited = true;
+
+    if (!preloader) {
+      document.body.classList.remove("lux-loading");
+      return;
+    }
+
+    preloader.classList.add("is-exiting");
+
+    window.setTimeout(function () {
+      document.body.classList.remove("lux-loading");
+      preloader.classList.add("is-done");
+      preloader.remove();
+    }, 750);
+  };
+
+  const holdTime = 1200;
+  const beginExit = function () {
+    window.setTimeout(exitPreloader, holdTime);
   };
 
   if (document.readyState === "complete") {
-    window.setTimeout(hidePreloader, 350);
+    beginExit();
   } else {
-    window.addEventListener("load", function () {
-      window.setTimeout(hidePreloader, 350);
-    }, { once: true });
-    window.setTimeout(hidePreloader, 2600);
+    window.addEventListener("load", beginExit, { once: true });
   }
+
+  window.setTimeout(exitPreloader, 5000);
 
 })();
 
@@ -178,6 +411,9 @@ const contactForm =
 
 const formSuccess =
   document.getElementById("formSuccess");
+
+const toastClose =
+  document.getElementById("toastClose");
 
 
 const formRules = [
@@ -334,7 +570,7 @@ if (contactForm) {
       })
     }).then(function (response) {
       if (!response.ok) throw new Error("send failed");
-      formSuccess.classList.add("show");
+      showSuccessToast();
       confirmSend();
     }).catch(function () {
       flagSendError();
@@ -358,6 +594,38 @@ const sendLabel =
   document.querySelector(".send-label");
 
 let sendResetTimer = null;
+let toastResetTimer = null;
+
+
+function hideSuccessToast() {
+
+  if (!formSuccess) return;
+
+  window.clearTimeout(toastResetTimer);
+  formSuccess.classList.remove("show");
+  formSuccess.setAttribute("aria-hidden", "true");
+
+}
+
+
+function showSuccessToast() {
+
+  if (!formSuccess) return;
+
+  window.clearTimeout(toastResetTimer);
+  formSuccess.classList.add("show");
+  formSuccess.setAttribute("aria-hidden", "false");
+
+  toastResetTimer = window.setTimeout(function () {
+    hideSuccessToast();
+  }, 5200);
+
+}
+
+
+if (toastClose) {
+  toastClose.addEventListener("click", hideSuccessToast);
+}
 
 
 function confirmSend() {
@@ -425,8 +693,8 @@ function flagSendError() {
     },
     {
       root: null,
-      rootMargin: "0px 0px -8% 0px",
-      threshold: 0.12,
+      rootMargin: "0px 0px -12% 0px",
+      threshold: 0.05,
     }
   );
 
@@ -437,52 +705,87 @@ function flagSendError() {
 
 
 /*
-  Apple Design: Smooth Inertia Scroll Interpolation
+  Next Smooth Scroll.
+  Lenis inertia for wheel/touch scrolling and smooth same-page anchors.
+  Progress bar and scroll-to-top UI are intentionally disabled.
 */
 
-(function initAppleSmoothScroll() {
-  if (prefersReducedMotion.matches) return;
+(function initNextSmoothScroll() {
+  if (typeof window.Lenis !== "function" || prefersReducedMotion.matches) return;
 
-  // Intercept in-page anchor navigation clicks for smooth Apple spring easing scroll
-  document.querySelectorAll('a[href^="#"]').forEach(function (anchor) {
-    anchor.addEventListener("click", function (e) {
-      const targetId = this.getAttribute("href");
-      if (!targetId || targetId === "#") return;
+  const lenis = new window.Lenis({
+    duration: 1.15,
+    easing: function (t) {
+      return 1 - Math.pow(1 - t, 3);
+    },
+    orientation: "vertical",
+    gestureOrientation: "vertical",
+    smoothWheel: true,
+    smoothTouch: false,
+    wheelMultiplier: 1,
+    touchMultiplier: 1,
+    prevent: function (node) {
+      return Boolean(
+        node &&
+        node.matches &&
+        node.matches("input, textarea, select, [contenteditable='true'], [data-lenis-prevent]")
+      );
+    },
+  });
 
-      const targetEl = document.querySelector(targetId);
-      if (!targetEl) return;
+  let rafId = 0;
 
-      e.preventDefault();
-      
-      const targetPosition = targetEl.getBoundingClientRect().top + window.scrollY - 54;
-      const startPosition = window.scrollY;
-      const distance = targetPosition - startPosition;
-      const duration = 1200; // ms, calm medium-slow pace
-      let startTime = null;
+  function raf(time) {
+    lenis.raf(time);
+    rafId = requestAnimationFrame(raf);
+  }
 
-      function easeInOutApple(t) {
-        return t < 0.5
-          ? 8 * t * t * t * t
-          : 1 - Math.pow(-2 * t + 2, 4) / 2;
-      }
+  rafId = requestAnimationFrame(raf);
 
-      function step(timestamp) {
-        if (!startTime) startTime = timestamp;
-        const progress = Math.min((timestamp - startTime) / duration, 1);
-        const easedProgress = easeInOutApple(progress);
+  window.addEventListener("pagehide", function () {
+    cancelAnimationFrame(rafId);
+    lenis.destroy();
+  }, { once: true });
 
-        window.scrollTo(0, startPosition + distance * easedProgress);
+  document.addEventListener("click", function (event) {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
-        if (progress < 1) {
-          requestAnimationFrame(step);
-        } else {
-          targetEl.setAttribute("tabindex", "-1");
-          targetEl.focus({ preventScroll: true });
-        }
-      }
+    const anchor = event.target.closest("a[href]");
+    if (!anchor || anchor.target && anchor.target !== "_self") return;
+    if (anchor.hasAttribute("data-lenis-prevent")) return;
 
-      requestAnimationFrame(step);
-    });
+    let url;
+    try {
+      url = new URL(anchor.href, window.location.href);
+    } catch (error) {
+      return;
+    }
+
+    if (
+      url.origin !== window.location.origin ||
+      url.pathname !== window.location.pathname ||
+      url.search !== window.location.search ||
+      !url.hash
+    ) return;
+
+    let target;
+    try {
+      target = document.querySelector(decodeURIComponent(url.hash));
+    } catch (error) {
+      target = null;
+    }
+
+    if (!target) return;
+
+    event.preventDefault();
+
+    const margin = parseInt(window.getComputedStyle(target).scrollMarginTop, 10) || 0;
+    lenis.scrollTo(target, { offset: -(margin + 54) });
+
+    window.history.pushState(null, "", url.hash);
+    target.setAttribute("tabindex", "-1");
+    target.focus({ preventScroll: true });
   });
 })();
 

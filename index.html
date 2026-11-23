@@ -28,8 +28,29 @@
   <div class="lux-preloader" id="luxPreloader" aria-hidden="true">
     <div class="lux-preloader-inner">
       <div class="lux-preloader-name">Harshith</div>
-      <div class="lux-preloader-bar"><span></span></div>
+      <svg class="lux-preloader-spinner" viewBox="0 0 64 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="4.4" />
+        <circle cx="32" cy="16" r="4.4" />
+        <circle cx="48" cy="16" r="4.4" />
+      </svg>
     </div>
+  </div>
+
+  <div class="form-success" id="formSuccess" role="status" aria-live="polite" aria-atomic="true" aria-hidden="true">
+    <div class="toast-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <path d="m5 12 4 4L19 6" />
+      </svg>
+    </div>
+    <div class="toast-content">
+      <strong>Message sent</strong>
+      <span>Thanks — I'll get back to you soon.</span>
+    </div>
+    <button class="toast-close" id="toastClose" type="button" aria-label="Dismiss notification">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 6 18 18M18 6 6 18" />
+      </svg>
+    </button>
   </div>
 
   <div class="lux-grain" aria-hidden="true"></div>
@@ -41,6 +62,33 @@
   ========================================================== -->
 
   <section class="hero-section">
+
+    <svg class="hero-dot-pattern" aria-hidden="true">
+      <defs>
+        <pattern
+          id="hero-dot-grid"
+          width="16"
+          height="16"
+          patternUnits="userSpaceOnUse"
+        >
+          <circle cx="1" cy="1" r="1" />
+        </pattern>
+        <radialGradient id="hero-dot-fade" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="white" stop-opacity="1" />
+          <stop offset="68%" stop-color="white" stop-opacity="0.9" />
+          <stop offset="100%" stop-color="white" stop-opacity="0" />
+        </radialGradient>
+        <mask id="hero-dot-mask">
+          <rect width="100%" height="100%" fill="url(#hero-dot-fade)" />
+        </mask>
+      </defs>
+      <rect
+        width="100%"
+        height="100%"
+        fill="url(#hero-dot-grid)"
+        mask="url(#hero-dot-mask)"
+      />
+    </svg>
 
     <!-- =========================
          NAVIGATION
@@ -97,10 +145,13 @@
         <span>products people use.</span>
       </h1>
 
-      <div class="hero-small-line"></div>
-
       <div class="hero-stats">
-        <b>5+</b> projects: 3 delivered solutions, 2 builds
+        <b class="hero-counter" data-counter-from="0" data-counter-to="5" data-counter-suffix="+">5+</b>
+        projects:
+        <span class="hero-counter-inline" data-counter-from="0" data-counter-to="3">3</span>
+        delivered solutions,
+        <span class="hero-counter-inline" data-counter-from="0" data-counter-to="2">2</span>
+        builds
       </div>
 
       <div class="hero-social-links">
@@ -205,8 +256,6 @@
 
       <div class="about-left">
 
-        <div class="about-line"></div>
-
         <h2 class="about-title">
           About me
         </h2>
@@ -218,7 +267,7 @@
 
       <div class="about-right">
 
-        <p class="about-text">
+        <p class="about-text about-text-motion">
           I'm Harshith, an AI Application Engineer focused on turning
           real-world problems into practical AI products.
           I build across LLM applications, RAG systems,
@@ -816,15 +865,6 @@
 
         </div>
 
-        <div class="collaboration-note">
-          Open to collaborations,
-          <br/>
-          interesting ideas and
-          <br/>
-          new opportunities.
-          <div class="note-lines"></div>
-        </div>
-
       </div>
 
       <div class="contact-form-card reveal">
@@ -859,7 +899,6 @@
             </svg>
             <span class="send-label">Send message</span>
           </button>
-          <div class="form-success" id="formSuccess" role="status" aria-live="polite">Message sent successfully.</div>
         </form>
       </div>
 
@@ -883,6 +922,7 @@
   </footer>
 
 
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.11/dist/lenis.min.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

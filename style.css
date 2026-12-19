@@ -338,9 +338,11 @@ textarea:focus-visible {
 .about-layout.section-pad {
   padding-block: clamp(64px, 7vw, 96px);
 }
-.about-copy > .text-link,
-.about-copy > .button {
+.about-copy > .text-link {
   margin-top: 28px;
+}
+.about-copy > .button {
+  margin-top: 24px;
 }
 .hero-foot {
   border-top: 1px solid var(--line);
@@ -461,8 +463,9 @@ h3 {
 }
 .about-layout {
   display: grid;
-  grid-template-columns: 1fr 1.2fr;
-  gap: 110px;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 120px;
+  align-items: start;
 }
 .about-heading .location {
   font-size: 12px;
@@ -850,6 +853,7 @@ h3 {
 .about-layout {
     grid-template-columns: 1fr;
     gap: 35px;
+    align-items: stretch;
   }
   .about-heading h2 br {
     display: none;

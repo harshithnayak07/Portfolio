@@ -202,10 +202,16 @@ textarea:focus-visible {
   text-decoration: underline;
 }
 .hero-summary {
-  padding-bottom: 75px;
-  max-width: 270px;
-  justify-self: end;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  max-width: none;
+  justify-self: stretch;
   position: relative;
+  top: 50px;
   z-index: 2;
 }
 .hero-summary > p {
@@ -304,7 +310,11 @@ textarea:focus-visible {
   cursor: wait;
 }
 .hero-summary .button {
-  margin-top: 26px;
+  margin: 0;
+}
+.hero-summary .social-links {
+  justify-content: center;
+  margin: 0;
 }
 .social-links {
   display: flex;
@@ -328,7 +338,8 @@ textarea:focus-visible {
 .about-layout.section-pad {
   padding-block: clamp(64px, 7vw, 96px);
 }
-.about-copy > .text-link {
+.about-copy > .text-link,
+.about-copy > .button {
   margin-top: 28px;
 }
 .hero-foot {
@@ -662,8 +673,7 @@ h3 {
   .hero-portrait {
     width: min(100%, 310px);
   }
-  .hero-intro,
-  .hero-summary {
+  .hero-intro {
     padding-bottom: 46px;
   }
 }
@@ -673,8 +683,7 @@ h3 {
     margin-top: -55px;
     grid-template-columns: 1fr 1.1fr 1fr;
   }
-  .hero-intro,
-  .hero-summary {
+  .hero-intro {
     padding-bottom: 44px;
   }
   .hero-statement {
@@ -763,10 +772,10 @@ h3 {
   .hero-summary {
     grid-column: 1/-1;
     max-width: none;
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 18px 26px;
+    top: auto;
     align-items: center;
+    justify-content: center;
+    gap: 18px;
     padding: 26px 0 30px;
     border-top: 1px solid var(--line);
     justify-self: stretch;
@@ -777,11 +786,9 @@ h3 {
   }
   .hero-summary .button {
     margin: 0;
-    gap: 22px;
   }
   .hero-summary .social-links {
     margin: 0;
-    grid-column: 1/-1;
   }
   .hero-foot {
     font-size: 9px;
@@ -897,21 +904,11 @@ h3 {
     letter-spacing: 0.04em;
   }
   .hero-summary {
-    gap: 18px;
     padding-top: 24px;
-    grid-template-columns: 1fr;
   }
   .hero-summary > p {
     font-size: 13px;
     max-width: 320px;
-  }
-  .hero-summary .button {
-    justify-self: start;
-    grid-row: 2;
-  }
-  .hero-summary .social-links {
-    grid-column: 1;
-    grid-row: 3;
   }
   .hero-foot {
     align-items: start;
